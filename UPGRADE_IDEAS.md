@@ -133,7 +133,7 @@ After implementing any upgrade, complete **all** of the following before marking
 
 ---
 
-### 9. Config Validation (Beyond Parse Check)
+### ~~9. Config Validation (Beyond Parse Check)~~ ✅ Done
 
 **What**: Extend config validation in `mod_validate` to check that class names referenced in `.conf` files actually exist in the API index, and that required fields for known config types (faction configs, entity catalogs, etc.) are present.
 
@@ -423,7 +423,7 @@ After implementing any upgrade, complete **all** of the following before marking
 | 6 | Workbench Connection Health | S | UX Polish | L2 |
 | 7 | Pattern Composition | S | Composability | L2 |
 | 8 | Class Hierarchy Visualization | S | Developer Experience | L2 |
-| 9 | Config Validation (Semantic) | S | UX Polish | L2 |
+| ~~9~~ | ~~Config Validation (Semantic)~~ ✅ | S | UX Polish | L2 |
 | 10 | Dry-Run Mode for Mutation Tools | S | UX Polish | L2 |
 | 11 | Duplicate Code Consolidation | S | Developer Experience | L2 |
 | 12 | Fuzzy Search + Trigram Matching | M | Context Quality | L1+L2 merged |
