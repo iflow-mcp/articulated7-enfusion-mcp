@@ -4,7 +4,31 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve, join, extname, relative } from "node:path";
 import type { Config } from "../config.js";
 import type { SearchEngine } from "../index/search-engine.js";
-import { parse, getProperty } from "../formats/enfusion-text.js";
+import { parse, getProperty, type EnfusionNode } from "../formats/enfusion-text.js";
+
+/** Known config root types and their required fields for semantic validation. */
+const KNOWN_CONFIG_TYPES: Record<string, { requiredFields: string[] }> = {
+  SCR_MissionHeader: { requiredFields: ["m_sName", "m_sWorldFile", "m_bIsModded"] },
+  SCR_Faction: { requiredFields: ["m_sKey", "m_sName"] },
+  SCR_EntityCatalog: { requiredFields: ["m_sCategoryName"] },
+  SCR_PlaceableEntitiesRegistry: { requiredFields: ["m_sCategoryName"] },
+};
+
+/**
+ * Recursively walk all child and property-value nodes in an EnfusionNode tree.
+ */
+function walkNodes(node: EnfusionNode, callback: (n: EnfusionNode) => void): void {
+  for (const child of node.children) {
+    callback(child);
+    walkNodes(child, callback);
+  }
+  for (const prop of node.properties) {
+    if (typeof prop.value !== "string") {
+      callback(prop.value);
+      walkNodes(prop.value, callback);
+    }
+  }
+}
 
 interface ValidationIssue {
   level: "error" | "warning" | "info";
@@ -170,22 +194,57 @@ function checkPrefabs(projectPath: string): ValidationIssue[] {
   return issues;
 }
 
-function checkConfigs(projectPath: string): ValidationIssue[] {
+export function checkConfigs(projectPath: string, searchEngine: SearchEngine): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const allConfigs = findFiles(projectPath, ".conf");
 
   for (const configPath of allConfigs) {
     const rel = relative(projectPath, configPath).replace(/\\/g, "/");
+    let node: EnfusionNode;
     try {
       const content = readFileSync(configPath, "utf-8");
-      parse(content);
+      node = parse(content);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       issues.push({
         level: "error",
         message: `${rel}: Invalid config format — ${msg}`,
       });
+      continue;
     }
+
+    // Validate root node type exists in API index
+    if (!searchEngine.hasClass(node.type)) {
+      issues.push({
+        level: "warning",
+        message: `${rel}: Root type "${node.type}" is not in the API index — may be misspelled`,
+      });
+    }
+
+    // Check required fields for known config types
+    const knownType = KNOWN_CONFIG_TYPES[node.type];
+    if (knownType) {
+      for (const field of knownType.requiredFields) {
+        if (getProperty(node, field) === undefined) {
+          issues.push({
+            level: "warning",
+            message: `${rel}: Missing required field "${field}" for ${node.type}`,
+          });
+        }
+      }
+    }
+
+    // Validate class names in child nodes
+    walkNodes(node, (child) => {
+      // Skip m_-prefixed names (array containers like m_aEntries, not class names)
+      if (child.type.startsWith("m_")) return;
+      if (!searchEngine.hasClass(child.type)) {
+        issues.push({
+          level: "warning",
+          message: `${rel}: References class "${child.type}" which is not in the API index`,
+        });
+      }
+    });
   }
 
   return issues;
@@ -278,7 +337,7 @@ export function registerModValidate(
     "mod_validate",
     {
       description:
-        "Validate an Arma Reforger addon without building. Checks directory structure, .gproj format, script locations, prefab format, class references, and naming conventions.",
+        "Validate an Arma Reforger addon without building. Checks directory structure, .gproj format, script locations, prefab format, config class names and required fields, class references, and naming conventions.",
       inputSchema: {
         projectPath: z
           .string()
@@ -320,7 +379,7 @@ export function registerModValidate(
         gproj: () => checkGproj(basePath),
         scripts: () => checkScripts(basePath),
         prefabs: () => checkPrefabs(basePath),
-        configs: () => checkConfigs(basePath),
+        configs: () => checkConfigs(basePath, searchEngine),
         references: () => checkReferences(basePath, searchEngine),
         naming: () => checkNaming(basePath),
       };
