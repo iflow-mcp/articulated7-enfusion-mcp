@@ -420,9 +420,9 @@ After implementing any upgrade, complete **all** of the following before marking
 | ~~3~~ | ~~Related Classes in Search Results~~ ✅ | S | Context Quality | L1 |
 | ~~4~~ | ~~Wiki Full-Text Retrieval~~ ✅ | S | Context Quality | L1 |
 | ~~5~~ | ~~Component Discovery Tool~~ ✅ | S | Context Quality | L2 |
-| 6 | Workbench Connection Health | S | UX Polish | L2 |
-| 7 | Pattern Composition | S | Composability | L2 |
-| 8 | Class Hierarchy Visualization | S | Developer Experience | L2 |
+| ~~6~~ | ~~Workbench Connection Health~~ ✅ | S | UX Polish | L2 |
+| ~~7~~ | ~~Pattern Composition~~ ✅ | S | Composability | L2 |
+| ~~8~~ | ~~Class Hierarchy Visualization~~ ✅ | S | Developer Experience | L2 |
 | ~~9~~ | ~~Config Validation (Semantic)~~ ✅ | S | UX Polish | L2 |
 | 10 | Dry-Run Mode for Mutation Tools | S | UX Polish | L2 |
 | 11 | Duplicate Code Consolidation | S | Developer Experience | L2 |
