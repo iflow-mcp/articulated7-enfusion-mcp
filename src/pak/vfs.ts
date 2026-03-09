@@ -51,20 +51,21 @@ export class PakVirtualFS {
 
     let pakFiles: string[];
     try {
-      // Scan addons/ and all its subdirectories (data/, core/, etc.)
-      const scanDir = (dir) => {
-        const results = [];
+      // Scan addons/ and subdirectories (data/, core/, etc.) for .pak files
+      const scanDir = (dir: string, depth = 0): string[] => {
+        if (depth > 3) return [];
+        const results: string[] = [];
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
           const full = join(dir, entry.name);
-          if (entry.isDirectory()) {
-              results.push(...scanDir(full));
+          if (entry.isDirectory() && !entry.isSymbolicLink()) {
+            results.push(...scanDir(full, depth + 1));
           } else if (extname(entry.name).toLowerCase() === ".pak") {
-              results.push(full);
+            results.push(full);
           }
         }
         return results;
       };
-      pakFiles = scanDir(addonsPath).sort();
+      pakFiles = scanDir(addonsPath).sort(); // deterministic order — first pak alphabetically wins
     } catch {
       return null;
     }
